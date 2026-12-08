@@ -1,6 +1,6 @@
 # Mapping AAG to the OWASP Agent Control Standard (ACS)
 
-> Here we try to map and compare OWASP's [ACS](https://github.com/GenAI-Security-Project/agent-control-standard) to the Agent Action Grammar as presented in this repo. Note that ACS is still in its early stages; we write this against ACS spec v0.1.0 (repository release 0.1.3, commit `770f1e0`), read on 2026-10-06. Issue and Discussion numbers (`#n`) refer to the ACS repository on that date. We hope the write-up helps shape these distinct efforts into, ultimately, a single accepted standard by which harnesses emit what they are doing and can be governed uniformly.
+> Here we try to map and compare OWASP's [ACS](https://github.com/GenAI-Security-Project/agent-control-standard) to the Agent Action Grammar as presented in this repo. Note that ACS is still in its early stages; we write this against ACS spec v0.1.0 (repository release 0.1.6, commit `145bcd9`), read on 2026-12-08. Issue and Discussion numbers (`#n`) refer to the ACS repository on that date. We hope the write-up helps shape these distinct efforts into, ultimately, a single accepted standard by which harnesses emit what they are doing and can be governed uniformly.
 
 ## Summary
 
@@ -175,7 +175,7 @@ Here we provide a running example of both ACS and AAG based on a simple "support
 
 A few observations:
 
-* **Row 3.** ACS has no hook for a model call; [#122] proposes one. AAG records the call as `step.model`: context leaves for the model provider, and the completion that comes back is untrusted data.
+* **Row 3.** ACS has no hook for a model call; [#363] proposes an optional `model` field on the existing hooks, and a hook of its own is deferred. AAG records the call as `step.model`: context leaves for the model provider, and the completion that comes back is untrusted data.
 * **Row 4.** An outbound `POST` (row 4) after an internal read of personal data (row 2) is the shape of an exfiltration. 
 
 An ACS Guardian can catch the exfiltration in two ways:
@@ -303,9 +303,9 @@ Two ACS decisions have no counterpart in AAG. `defer` describes a Guardian that 
 
 ## 6. Discussions to extend ACS
 
-We bring four proposals to ACS based on this mapping. We describe them here generically; more detail is in the threads on the ACS repo: the comment on [#122] (model call), Discussion [#232] (proposals 1 to 3) and Discussion [#231] (proposal 4).
+We bring four proposals to ACS based on this mapping. We describe them here generically; more detail is in the threads on the ACS repo: the comments on [#122] and [#363] (model call), Discussion [#232] (proposals 1 to 3) and Discussion [#231] (proposal 4).
 
-1. **A hook per class of action.** Code execution and access to secrets each get a hook of their own, so that the class is in the hook name ([section 5.2](#52-why-a-kind-per-class-of-action)). A model call gets a hook, since ACS has none. The model-call part is a comment on the existing [#122] in the ACS repo; the other part relates to `tool_kind` in [#153].
+1. **A hook per class of action.** Code execution and access to secrets each get a hook of their own, so that the class is in the hook name ([section 5.2](#52-why-a-kind-per-class-of-action)). A model call gets a hook, since ACS has none. The model-call part started as a comment on [#122] and continues in [#363]; the other part relates to `tool_kind` in [#153].
 2. **A closed field for the verb on tool calls.** `read`, `create`, `update` or `delete`, next to the existing `operation` field and not replacing it ([section 5.1](#51-verbs)). 
 3. **`resource`, and a place for properties.** A `resource` field on tool calls, and an open object for further properties a harness can supply. This proposal also describes what proposals 1 to 3 together mean for `capability` ([section 3.1](#31-acs-classifies-a-step-in-two-places)). Related: [#8], which proposes trust and sensitivity metadata on tools and is deferred to ACS v0.2.0.
 4. **Approvals as recorded steps.** A hook the harness emits when it has run an approval or a check itself, and an entry in the Guardian's record for every resolved `ask` ([section 5.3](#53-approval-a-decision-in-acs-a-step-in-aag)). Related: [#175] and Discussion [#115].
@@ -332,11 +332,7 @@ We tried to follow the schemas. Here are a few cases that seem ambiguous — pro
 | Area | ACS prose | ACS schema | Tracked |
 |---|---|---|---|
 | `capability` shape | a string, independent of the tool (`concepts/capability.md`) | a string on `tool-call-request.json` and `agbom/component.json`, but a `{tool, operation, resource}` tuple in `agent-trigger.json` (`Intent.parsed`) and `ask-details.json` (`intent_extension`) | — |
-| `toolCallRequest.tool` | `tool` (id, capability) (`hooks.md`) | `tool.name`, with `capability` a separate field (`tool-call-request.json`) | [#197] |
-| `toolCallResult` id | `execution_id` (`hooks.md`) | `request_id_ref` (`tool-call-result.json`) | — |
 | `signature` | REQUIRED in ACS-Core (specification §10) | optional (`request-envelope.json`) | [#195] |
-| `acs_version` | top-level (specification §3) | inside `params` (`request-envelope.json`) | [#194] |
-| `sessionEnd` reason | `session_reason` (`hooks.md`) | `reason` (`session-end.json`) | — |
 
 This mapping will follow ACS as it develops.
 
@@ -347,8 +343,7 @@ This mapping will follow ACS as it develops.
 [#122]: https://github.com/GenAI-Security-Project/agent-control-standard/issues/122
 [#153]: https://github.com/GenAI-Security-Project/agent-control-standard/issues/153
 [#175]: https://github.com/GenAI-Security-Project/agent-control-standard/issues/175
-[#194]: https://github.com/GenAI-Security-Project/agent-control-standard/issues/194
 [#231]: https://github.com/GenAI-Security-Project/agent-control-standard/discussions/231
 [#232]: https://github.com/GenAI-Security-Project/agent-control-standard/discussions/232
+[#363]: https://github.com/GenAI-Security-Project/agent-control-standard/issues/363
 [#195]: https://github.com/GenAI-Security-Project/agent-control-standard/issues/195
-[#197]: https://github.com/GenAI-Security-Project/agent-control-standard/issues/197
